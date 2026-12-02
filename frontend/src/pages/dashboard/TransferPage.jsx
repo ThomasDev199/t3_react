@@ -1,0 +1,50 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Alert, Box, Button, Chip, Divider, InputAdornment, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import { LockOutlined, Savings } from "@mui/icons-material";
+
+function TransferPage({ userName, balance, onComplete }) {
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState("");
+  const [account, setAccount] = useState("");
+  const [bank, setBank] = useState("");
+  const [amount, setAmount] = useState("");
+  const [concept, setConcept] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState(null);
+  const [recent, setRecent] = useState(() => { try { return JSON.parse(localStorage.getItem("norte-transfers")) || []; } catch { return []; } });
+  const money = Number(amount || 0);
+  const continueToReview = () => {
+    if (name.trim().length < 2) return setError("Escribe el nombre de la persona que recibe.");
+    if (!/^\d{8,20}$/.test(account)) return setError("La cuenta debe tener entre 8 y 20 dígitos.");
+    if (!bank) return setError("Selecciona el banco de destino.");
+    if (!Number.isFinite(money) || money < 1000) return setError("El monto mínimo para esta demo es $1.000 COP.");
+    if (money > balance) return setError("El monto supera tu saldo disponible.");
+    setError(""); setStep(1);
+  };
+  const completeTransfer = () => {
+    if (code !== "123456") return setError("Código incorrecto. Para la demo, usa 123456.");
+    const item = { id: `NT-${Date.now().toString().slice(-8)}`, name: name.trim(), account, bank, amount: money, concept: concept.trim() || "Transferencia", date: new Date().toLocaleString("es-CO") };
+    const updated = [item, ...recent].slice(0, 8);
+    localStorage.setItem("norte-transfers", JSON.stringify(updated));
+    setRecent(updated); onComplete(item); setReceipt(item); setStep(2); setError("");
+  };
+  const startOver = () => { setStep(0); setName(""); setAccount(""); setBank(""); setAmount(""); setConcept(""); setCode(""); setError(""); setReceipt(null); };
+  const downloadReceipt = () => {
+    const content = `NORTE BANCO · COMPROBANTE DE DEMOSTRACIÓN\nReferencia: ${receipt.id}\nFecha: ${receipt.date}\nDestino: ${receipt.name}\nBanco: ${receipt.bank}\nCuenta: ${receipt.account}\nConcepto: ${receipt.concept}\nValor: $${receipt.amount.toLocaleString("es-CO")} COP\n\nOperación simulada. No se transfirió dinero.`;
+    const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = `comprobante-${receipt.id}.txt`; anchor.click(); URL.revokeObjectURL(url);
+  };
+  return <motion.div className="transfer-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+    <Box className="transfer-heading"><Box><Typography className="eyebrow">PAGOS Y TRANSFERENCIAS</Typography><Typography variant="h4" className="welcome-title">Envía dinero con confianza</Typography><Typography color="text.secondary">Completa los pasos para simular una transferencia segura.</Typography></Box><Chip icon={<LockOutlined />} label="Entorno de demostración" className="demo-chip" /></Box>
+    <Box className="transfer-layout"><Paper elevation={0} className="transfer-form-card"><Stack direction="row" className="transfer-steps">{["Destino", "Revisión", "Confirmación"].map((label, index) => <Box key={label} className={`transfer-step ${step >= index ? "current" : ""}`}><span>{step > index ? "✓" : index + 1}</span>{label}</Box>)}</Stack>
+      {step === 0 && <Box className="transfer-form"><Typography fontWeight={700} fontSize={18}>¿A quién le enviamos?</Typography><Typography color="text.secondary" fontSize={13} mb={2}>Elige el destino y cuánto quieres transferir.</Typography>{error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}<TextField fullWidth label="Nombre del destinatario" placeholder="Ej. Camila Rodríguez" value={name} onChange={(e) => setName(e.target.value)} /><TextField fullWidth label="Número de cuenta" placeholder="000123456789" value={account} onChange={(e) => setAccount(e.target.value.replace(/\D/g, "").slice(0, 20))} helperText="Cuenta de ahorros o corriente · 8 a 20 dígitos" /><TextField fullWidth select label="Banco de destino" value={bank} onChange={(e) => setBank(e.target.value)}><MenuItem value=""><em>Selecciona un banco</em></MenuItem><MenuItem value="Banco Norte">Banco Norte</MenuItem><MenuItem value="Bancolombia">Bancolombia</MenuItem><MenuItem value="Davivienda">Davivienda</MenuItem><MenuItem value="Nequi">Nequi</MenuItem><MenuItem value="Otro banco">Otro banco</MenuItem></TextField><TextField fullWidth label="Valor a enviar" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment>, endAdornment: <InputAdornment position="end">COP</InputAdornment> }} inputProps={{ min: 1000, max: balance }} /><TextField fullWidth label="Concepto (opcional)" placeholder="Ej. Almuerzo" value={concept} onChange={(e) => setConcept(e.target.value)} /><Button fullWidth variant="contained" className="transfer-next" onClick={continueToReview}>Revisar transferencia <span>→</span></Button></Box>}
+      {step === 1 && <Box className="transfer-form"><Typography fontWeight={700} fontSize={18}>Confirma los detalles</Typography><Typography color="text.secondary" fontSize={13} mb={2}>Verifica que todo esté correcto antes de continuar.</Typography><Paper elevation={0} className="transfer-review"><Typography className="eyebrow">ENVÍAS A</Typography><Typography fontWeight={700} mt={.5}>{name}</Typography><Typography color="text.secondary" fontSize={12}>{bank} · Cuenta {account}</Typography><Divider sx={{ my: 2 }} /><Stack direction="row" justifyContent="space-between"><Typography color="text.secondary">Valor</Typography><Typography fontWeight={700}>${money.toLocaleString("es-CO")} COP</Typography></Stack><Stack direction="row" justifyContent="space-between" mt={1}><Typography color="text.secondary">Costo de transferencia</Typography><Typography color="success.main" fontWeight={700}>Gratis</Typography></Stack><Stack direction="row" justifyContent="space-between" mt={1.5} className="transfer-total"><Typography fontWeight={700}>Total</Typography><Typography fontWeight={800}>${money.toLocaleString("es-CO")} COP</Typography></Stack><Typography color="text.secondary" fontSize={12} mt={1}>Concepto: {concept.trim() || "Transferencia"}</Typography></Paper>{error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}<TextField fullWidth label="Código de seguridad de demostración" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} helperText="Ingresa 123456 para simular la autorización." /><Stack direction="row" spacing={1.5}><Button fullWidth onClick={() => { setStep(0); setError(""); }}>← Editar datos</Button><Button fullWidth variant="contained" className="transfer-next" onClick={completeTransfer}>Confirmar envío</Button></Stack></Box>}
+      {step === 2 && receipt && <Box className="transfer-success"><Box className="transfer-success-icon">✓</Box><Typography variant="h5" fontWeight={800}>¡Transferencia lista!</Typography><Typography color="text.secondary" fontSize={13}>La operación se simuló correctamente.</Typography><Paper elevation={0} className="receipt-card"><Typography className="eyebrow">COMPROBANTE</Typography><Typography className="receipt-amount">${receipt.amount.toLocaleString("es-CO")} <span>COP</span></Typography><Divider sx={{ my: 2 }} /><Stack spacing={1.2}>{[["Para", receipt.name], ["Banco", receipt.bank], ["Cuenta", `•••• ${receipt.account.slice(-4)}`], ["Concepto", receipt.concept], ["Fecha", receipt.date], ["Referencia", receipt.id]].map(([label, value]) => <Stack key={label} direction="row" justifyContent="space-between" spacing={2}><Typography color="text.secondary" fontSize={12}>{label}</Typography><Typography fontWeight={600} fontSize={12} textAlign="right">{value}</Typography></Stack>)}</Stack></Paper><Stack direction="row" spacing={1.5} className="receipt-actions"><Button variant="outlined" onClick={downloadReceipt}>Descargar comprobante</Button><Button variant="contained" onClick={startOver}>Nueva transferencia</Button></Stack></Box>}
+    </Paper><Paper elevation={0} className="transfer-aside"><Typography fontWeight={700}>Tu cuenta de origen</Typography><Box className="source-account"><Box className="source-icon"><Savings /></Box><Box><Typography fontWeight={700} fontSize={13}>Ahorros Norte</Typography><Typography color="text.secondary" fontSize={11}>Cuenta •••• 2846</Typography></Box><Chip label="Activa" size="small" /></Box><Divider sx={{ my: 2.2 }} /><Typography color="text.secondary" fontSize={12}>Saldo disponible</Typography><Typography className="source-balance">${balance.toLocaleString("es-CO")} <span>COP</span></Typography><Alert severity="info" className="transfer-info"><strong>Seguro y sencillo</strong><br />Verifica siempre los datos del destinatario antes de confirmar. En esta demo no se mueve dinero real.</Alert><Typography fontWeight={700} fontSize={13} mt={2.5} mb={1}>Transferencias recientes</Typography>{recent.length ? recent.slice(0, 3).map((item) => <Stack key={item.id} className="recent-transfer" direction="row" justifyContent="space-between"><Box><Typography fontWeight={600} fontSize={12}>{item.name}</Typography><Typography color="text.secondary" fontSize={10}>{item.date}</Typography></Box><Typography fontWeight={700} fontSize={11}>${item.amount.toLocaleString("es-CO")}</Typography></Stack>) : <Typography color="text.secondary" fontSize={11}>Tus transferencias simuladas aparecerán aquí.</Typography>}</Paper></Box>
+    <Typography className="dashboard-disclaimer"><LockOutlined sx={{ fontSize: 14 }} /> Transferencias simuladas únicamente. No se envía dinero real.</Typography>
+  </motion.div>;
+}
+
+export { TransferPage };

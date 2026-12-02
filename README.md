@@ -1,16 +1,24 @@
-# React + Vite
+# Norte Banco
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicación bancaria demostrativa con un frontend React/Vite y una API FastAPI conectada a PostgreSQL en Neon.
 
-Currently, two official plugins are available:
+## Estructura
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `frontend/`: aplicación web.
+- `backend/`: API, autenticación y funciones administrativas.
+- `vercel.json`: build del frontend desde la raíz del repositorio.
 
-## React Compiler
+## Desarrollo local
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Configura `backend/.env` a partir de `backend/.env.example`.
+2. En `backend/`, instala las dependencias Python y ejecuta `uvicorn app.main:app --reload`.
+3. En `frontend/`, ejecuta `npm ci` y `npm run dev`. Define `VITE_API_URL` en `frontend/.env.local` si la API no está en `http://localhost:8000`.
 
-## Expanding the Oxlint configuration
+Consulta [backend/README.md](backend/README.md) para la configuración de la API.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Despliegue
+
+- **Vercel:** conecta el repositorio. `vercel.json` instala y compila `frontend/`. Configura `VITE_API_URL` con la URL pública de la API en Render.
+- **Render:** configura el servicio web con directorio raíz `backend`, build `pip install -r requirements.txt` y start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Define `DATABASE_URL`, `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `FRONTEND_ORIGINS` en el entorno de Render; este último debe incluir el dominio de Vercel.
+
+No subas archivos `.env`, claves ni credenciales al repositorio.
