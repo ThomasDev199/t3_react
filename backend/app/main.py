@@ -52,6 +52,7 @@ app = FastAPI(title="Norte Banco API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=r"^https://t3-react-[a-z0-9-]+-thomascanozapata571-5950\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
